@@ -303,7 +303,7 @@ async function render(rows) {
 const $ = id => document.getElementById(id);
 const setStatus = s => ($("status").textContent = s);
 const nameToId = {};
-const lookupId = v => nameToId[v.trim().replace(/s+/g, " ").toLowerCase()];
+const lookupId = v => nameToId[v.trim().replace(/\s+/g, " ").toLowerCase()];
 let currentRankings = [];
 
 function moveOptions(ids, selected) {
