@@ -267,8 +267,13 @@ function analyse(team, metaN, rankings, cp) {
 // ---------- render ----------
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const cap = s => s[0].toUpperCase() + s.slice(1);
+// If an artwork fails to load, try the regular artwork, then the small game sprite.
+const SPRITE = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+const fallback = p => `onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${ART(p.dex)}'}else if(this.dataset.f==1){this.dataset.f=2;this.src='${SPRITE(p.dex)}'}"`;
 function typeIcon(t) {
-  return `<div class="type"><img class="ic" src="assets/type-icons/${t}.png" alt=""><span>${cap(t)}</span></div>`;
+  // Icons are embedded (assets/type-icons.js); fall back to the PNG file if that script is missing.
+  const src = window.TYPE_ICONS?.[t] || `assets/type-icons/${t}.png`;
+  return `<div class="type"><img class="ic" src="${src}" alt="${cap(t)}"><span>${cap(t)}</span></div>`;
 }
 const typeGrid = (list, cols) => list.length
   ? `<div class="types" style="--cols:${Math.min(cols, Math.max(1, list.length))}">${list.map(typeIcon).join("")}</div>`
@@ -276,14 +281,14 @@ const typeGrid = (list, cols) => list.length
 async function monList(list) {
   if (!list.length) return `<div class="empty">—</div>`;
   const items = await Promise.all(list.map(async m =>
-    `<div class="mon${m.threat ? " threat" : ""}" title="${m.threat ? "None of your 3 wins this on average — least bad option" : ""}"><img crossorigin="anonymous" src="${await spriteFor(m.poke, false)}" alt=""><span>${esc(prettyName(m.poke.speciesName, { keepVariant: false }))}</span></div>`));
+    `<div class="mon${m.threat ? " threat" : ""}" title="${m.threat ? "None of your 3 wins this on average — least bad option" : ""}"><img crossorigin="anonymous" src="${await spriteFor(m.poke, false)}" ${fallback(m.poke)} alt=""><span>${esc(prettyName(m.poke.speciesName, { keepVariant: false }))}</span></div>`));
   return `<div class="mons">${items.join("")}</div>`;
 }
 async function render(rows) {
   const html = await Promise.all(rows.map(async r => {
     const rc = r.resists.length > 8 ? 6 : 4;
     return `<section class="prow">
-      <div class="who"><img crossorigin="anonymous" class="${isShadow(r.poke.speciesId) ? "shadow" : ""}" src="${await spriteFor(r.poke, true)}" alt="">
+      <div class="who"><img crossorigin="anonymous" class="${isShadow(r.poke.speciesId) ? "shadow" : ""}" src="${await spriteFor(r.poke, true)}" ${fallback(r.poke)} alt="">
         <div class="name">${esc(prettyName(r.poke.speciesName, { keepVariant: true }))}</div><div class="role">${r.role}</div></div>
       <div class="block good"><h2>GOOD</h2><div class="subs">
         <div class="sub"><h3>RESISTS</h3>${typeGrid(r.resists, rc)}</div>
